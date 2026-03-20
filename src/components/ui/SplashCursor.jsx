@@ -1,5 +1,57 @@
 'use client';
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
+
+class Material {
+  constructor(gl, vertexShader, fragmentShaderSource, compileShader, createProgram, getUniforms) {
+    this.gl = gl;
+    this.vertexShader = vertexShader;
+    this.fragmentShaderSource = fragmentShaderSource;
+    this.compileShader = compileShader;
+    this.createProgram = createProgram;
+    this.getUniforms = getUniforms;
+    this.programs = [];
+    this.activeProgram = null;
+    this.uniforms = {};
+  }
+  setKeywords(keywords) {
+    let hash = 0;
+    for (let i = 0; i < keywords.length; i++) hash += hashCode(keywords[i]);
+    let program = this.programs[hash];
+    if (program == null) {
+      const fragmentShader = this.compileShader(this.gl.FRAGMENT_SHADER, this.fragmentShaderSource, keywords);
+      program = this.createProgram(this.vertexShader, fragmentShader);
+      this.programs[hash] = program;
+    }
+    if (program === this.activeProgram) return;
+    this.uniforms = this.getUniforms(program);
+    this.activeProgram = program;
+  }
+  bind() {
+    this.gl.useProgram(this.activeProgram);
+  }
+}
+
+class Program {
+  constructor(gl, vertexShader, fragmentShader, createProgram, getUniforms) {
+    this.gl = gl;
+    this.uniforms = {};
+    this.program = createProgram(vertexShader, fragmentShader);
+    this.uniforms = getUniforms(this.program);
+  }
+  bind() {
+    this.gl.useProgram(this.program);
+  }
+}
+
+function hashCode(s) {
+  if (s.length === 0) return 0;
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) {
+    hash = (hash << 5) - hash + s.charCodeAt(i);
+    hash |= 0;
+  }
+  return hash;
+}
 
 function SplashCursor({
   SIM_RESOLUTION = 128,
@@ -17,6 +69,8 @@ function SplashCursor({
   BACK_COLOR = { r: 0, g: 0, b: 0 },
   TRANSPARENT = true,
 }) {
+
+
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -75,9 +129,11 @@ function SplashCursor({
 
     const ext = { formatRGBA, formatRG, formatR, halfFloatTexType, supportLinearFiltering };
 
+    let currentDyeResolution = DYE_RESOLUTION;
+    let currentShading = SHADING;
     if (!ext.supportLinearFiltering) {
-      DYE_RESOLUTION = 512;
-      SHADING = false;
+      currentDyeResolution = 512;
+      currentShading = false;
     }
 
     function getSupportedFormat(gl, internalFormat, format, type) {
@@ -109,50 +165,8 @@ function SplashCursor({
       return status === gl.FRAMEBUFFER_COMPLETE;
     }
 
-    function hashCode(s) {
-      if (s.length === 0) return 0;
-      let hash = 0;
-      for (let i = 0; i < s.length; i++) {
-        hash = ((hash << 5) - hash) + s.charCodeAt(i);
-        hash |= 0;
-      }
-      return hash;
-    }
-
-    class Material {
-      constructor(vertexShader, fragmentShaderSource) {
-        this.vertexShader = vertexShader;
-        this.fragmentShaderSource = fragmentShaderSource;
-        this.programs = [];
-        this.activeProgram = null;
-        this.uniforms = {};
-      }
-      setKeywords(keywords) {
-        let hash = 0;
-        for (let i = 0; i < keywords.length; i++) hash += hashCode(keywords[i]);
-        let program = this.programs[hash];
-        if (program == null) {
-          const fragmentShader = compileShader(gl.FRAGMENT_SHADER, this.fragmentShaderSource, keywords);
-          program = createProgram(this.vertexShader, fragmentShader);
-          this.programs[hash] = program;
-        }
-        if (program === this.activeProgram) return;
-        this.uniforms = getUniforms(program);
-        this.activeProgram = program;
-      }
-      bind() { gl.useProgram(this.activeProgram); }
-    }
-
-    class Program {
-      constructor(vertexShader, fragmentShader) {
-        this.uniforms = {};
-        this.program = createProgram(vertexShader, fragmentShader);
-        this.uniforms = getUniforms(this.program);
-      }
-      bind() { gl.useProgram(this.program); }
-    }
-
     function createProgram(vertexShader, fragmentShader) {
+
       const program = gl.createProgram();
       gl.attachShader(program, vertexShader);
       gl.attachShader(program, fragmentShader);
@@ -441,16 +455,17 @@ function SplashCursor({
     })();
 
     let dye, velocity, divergence, curl, pressure;
-    const copyProgram = new Program(baseVertexShader, copyShader);
-    const clearProgram = new Program(baseVertexShader, clearShader);
-    const splatProgram = new Program(baseVertexShader, splatShader);
-    const advectionProgram = new Program(baseVertexShader, advectionShader);
-    const divergenceProgram = new Program(baseVertexShader, divergenceShader);
-    const curlProgram = new Program(baseVertexShader, curlShader);
-    const vorticityProgram = new Program(baseVertexShader, vorticityShader);
-    const pressureProgram = new Program(baseVertexShader, pressureShader);
-    const gradienSubtractProgram = new Program(baseVertexShader, gradientSubtractShader);
-    const displayMaterial = new Material(baseVertexShader, displayShaderSource);
+    const copyProgram = new Program(gl, baseVertexShader, copyShader, createProgram, getUniforms);
+    const clearProgram = new Program(gl, baseVertexShader, clearShader, createProgram, getUniforms);
+    const splatProgram = new Program(gl, baseVertexShader, splatShader, createProgram, getUniforms);
+    const advectionProgram = new Program(gl, baseVertexShader, advectionShader, createProgram, getUniforms);
+    const divergenceProgram = new Program(gl, baseVertexShader, divergenceShader, createProgram, getUniforms);
+    const curlProgram = new Program(gl, baseVertexShader, curlShader, createProgram, getUniforms);
+    const vorticityProgram = new Program(gl, baseVertexShader, vorticityShader, createProgram, getUniforms);
+    const pressureProgram = new Program(gl, baseVertexShader, pressureShader, createProgram, getUniforms);
+    const gradienSubtractProgram = new Program(gl, baseVertexShader, gradientSubtractShader, createProgram, getUniforms);
+    const displayMaterial = new Material(gl, baseVertexShader, displayShaderSource, compileShader, createProgram, getUniforms);
+
 
     function getResolution(resolution) {
       let aspectRatio = gl.drawingBufferWidth / gl.drawingBufferHeight;
@@ -512,7 +527,7 @@ function SplashCursor({
 
     function initFramebuffers() {
       const simRes = getResolution(SIM_RESOLUTION);
-      const dyeRes = getResolution(DYE_RESOLUTION);
+      const dyeRes = getResolution(currentDyeResolution);
       const texType = ext.halfFloatTexType;
       const rgba = ext.formatRGBA;
       const rg = ext.formatRG;
@@ -528,11 +543,13 @@ function SplashCursor({
       pressure = createDoubleFBO(simRes.width, simRes.height, r.internalFormat, r.format, texType, gl.NEAREST);
     }
 
+
     function updateKeywords() {
       const displayKeywords = [];
-      if (SHADING) displayKeywords.push('SHADING');
+      if (currentShading) displayKeywords.push('SHADING');
       displayMaterial.setKeywords(displayKeywords);
     }
+
     updateKeywords();
     initFramebuffers();
 
@@ -607,10 +624,16 @@ function SplashCursor({
     }
 
     function generateColor() {
-      const c = HSVtoRGB(Math.random(), 1.0, 1.0);
-      c.r *= 0.15; c.g *= 0.15; c.b *= 0.15;
+      // Adjusted to focus on red hues (0 or ~360) for theme consistency
+      // Using a small range around 0 for red/orange/pink shades
+      const h = (Math.random() > 0.5 ? Math.random() * 0.05 : 0.95 + Math.random() * 0.05);
+      const c = HSVtoRGB(h, 0.9, 1.0);
+      c.r *= 0.15;
+      c.g *= 0.15;
+      c.b *= 0.15;
       return c;
     }
+
 
     function wrap(value, min, max) {
       const range = max - min;
@@ -773,7 +796,9 @@ function SplashCursor({
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('touchmove', onTouchMove);
     };
-  }, []);
+  }, [BACK_COLOR, CAPTURE_RESOLUTION, COLOR_UPDATE_SPEED, CURL, DENSITY_DISSIPATION, DYE_RESOLUTION, PRESSURE, PRESSURE_ITERATIONS, SHADING, SIM_RESOLUTION, SPLAT_FORCE, SPLAT_RADIUS, TRANSPARENT, VELOCITY_DISSIPATION]);
+
+
 
   return (
     <canvas

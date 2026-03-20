@@ -47,9 +47,9 @@ const skillCategories = [
 const SkillBar = ({ name, level }) => {
   return (
     <div className="mb-4">
-      <div className="flex justify-between mb-1">
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{name}</span>
-        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{level}%</span>
+      <div className="flex justify-between mb-2">
+        <span className="text-base font-medium text-gray-200">{name}</span>
+        <span className="text-sm font-medium text-primary-400">{level}%</span>
       </div>
       <div className="w-full bg-gray-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
         <motion.div
@@ -69,14 +69,17 @@ const SkillBar = ({ name, level }) => {
 
 const Skills = () => {
   return (
-    <section id="skills" className="py-20 bg-white dark:bg-slate-900/50 transition-colors duration-300 relative z-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
+    <section id="skills" className="py-24 bg-[#0f172a]/50 relative z-10 overflow-hidden border-y border-slate-800/50">
+      {/* Subtle background glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.03),transparent_70%)] z-0 pointer-events-none"></div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="text-center mb-20">
           <motion.h2 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4"
+            className="text-3xl md:text-5xl font-bold text-white mb-4"
           >
             Technical Expertise
           </motion.h2>
@@ -84,7 +87,7 @@ const Skills = () => {
             initial={{ opacity: 0, scale: 0.5 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="w-20 h-1 bg-primary-500 mx-auto rounded-full mb-8"
+            className="w-20 h-1.5 bg-red-500 mx-auto rounded-full mb-8 shadow-[0_0_15px_rgba(239,68,68,0.5)]"
           ></motion.div>
         </div>
 
@@ -96,12 +99,12 @@ const Skills = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.1, duration: 0.6 }}
-              className="bg-gray-50 dark:bg-slate-800/50 p-6 md:p-8 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm"
+              className="glass p-8 md:p-10 rounded-2xl border border-slate-800/50 shadow-xl hover:shadow-2xl hover:border-slate-700/50 transition-all duration-300 group"
             >
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6 border-b border-gray-200 dark:border-slate-700 pb-3">
+              <h3 className="text-2xl font-bold text-white mb-8 border-b border-slate-800 pb-4 group-hover:text-primary-400 transition-colors">
                 {category.title}
               </h3>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {category.skills.map((skill, sIdx) => (
                   <SkillBar key={sIdx} name={skill.name} level={skill.level} />
                 ))}

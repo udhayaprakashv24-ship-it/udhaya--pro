@@ -46,10 +46,11 @@ const Lightning = ({ hue = 230, xOffset = 0, speed = 1, intensity = 1, size = 1 
       let gl;
       try {
         gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false });
-      } catch (e) {
+      } catch {
         console.warn('WebGL not available for Lightning');
         return;
       }
+
       if (!gl) {
         console.warn('WebGL not supported');
         return;
